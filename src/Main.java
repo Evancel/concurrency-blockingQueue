@@ -1,15 +1,47 @@
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 public class Main {
     public static void main(String[] args) {
-        //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
-        // to see how IntelliJ IDEA suggests fixing it.
-        System.out.printf("Hello and welcome!");
+        BlockingQueue<Integer> queue = new BlockingQueue<>(2);
 
-        for (int i = 1; i <= 5; i++) {
-            //TIP Press <shortcut actionId="Debug"/> to start debugging your code. We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
-            // for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.
-            System.out.println("i = " + i);
+        Thread producer = new Thread(() -> {
+            try {
+                queue.enqueue(1);
+                queue.enqueue(2);
+                queue.enqueue(3); // здесь producer может заблокироваться, если consumer ещё не забрал элемент
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                System.out.println("Producer interrupted");
+            }
+        });
+
+        Thread consumer = new Thread(() -> {
+            try {
+                Thread.sleep(3000);
+
+                queue.dequeue();
+                queue.dequeue();
+                queue.dequeue();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                System.out.println("Consumer interrupted");
+            }
+        });
+
+        producer.start();
+        consumer.start();
+
+        System.out.println("Main: waiting for producer and consumer...");
+
+        try {
+            producer.join();
+            System.out.println("Main: producer finished");
+
+            consumer.join();
+            System.out.println("Main: consumer finished");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.out.println("Main interrupted");
         }
+
+        System.out.println("Main: all threads finished");
     }
 }
